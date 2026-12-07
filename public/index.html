@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>雅思词汇真经 · 水彩词卡手账</title>
+  <meta name="description" content="3661 张水彩插画词卡 × 219 组雅思同义替换，Mobile-First 沉浸式词汇学习手账" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar" id="topbar">
+    <div class="topbar-inner">
+      <div class="brand" id="brandHome" role="button" tabindex="0">
+        <span class="brand-mark">雅思词汇真经</span>
+        <span class="brand-sub">Studio</span>
+      </div>
+
+      <nav class="desktop-tabs" aria-label="主导航">
+        <button class="desktop-tab active" data-tab="learn">学习</button>
+        <button class="desktop-tab" data-tab="paraphrase">同义替换</button>
+        <button class="desktop-tab" data-tab="profile">我的</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button class="icon-btn" id="openSearchBtn" aria-label="全局查词">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <span class="search-trigger-label">查词</span>
+          <span class="kbd-hint">⌘K</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-main" id="appMain">
+    <div class="loading-screen">
+      <div>正在展开水彩词卡手账…</div>
+    </div>
+  </main>
+
+  <nav class="bottom-tabbar" id="bottomTabbar" aria-label="底部导航">
+    <button class="tab-item active" data-tab="learn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+      <span>学习</span>
+    </button>
+    <button class="tab-item" data-tab="paraphrase">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>
+      <span>同义替换</span>
+    </button>
+    <button class="tab-item" data-tab="profile">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 1 0-16 0"/></svg>
+      <span>我的</span>
+    </button>
+  </nav>
+
+  <div id="modalRoot"></div>
+  <div class="toast" id="toast"></div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
