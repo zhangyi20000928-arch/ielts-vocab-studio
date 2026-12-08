@@ -60,7 +60,6 @@ class AudioEngine {
     return new Promise((resolve, reject) => {
       const audio = new Audio();
       audio.preload = 'auto';
-      audio.crossOrigin = 'anonymous';
       this.currentAudio = audio;
 
       let settled = false;

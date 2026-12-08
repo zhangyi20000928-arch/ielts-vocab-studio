@@ -61,14 +61,17 @@ function cardKey(ci, wi) {
   return `${ci}-${wi}`;
 }
 
-function cardImageUrl(ci, wi, wordObj) {
+const MEDIA_FALLBACK = 'https://cym6j9zevy2j.meoo.fun';
+
+function cardImageUrl(ci, wi, wordObj, base = MEDIA_BASE) {
   if (!wordObj || !wordObj.img) return '';
-  return `${MEDIA_BASE}/media/cards/c${ci}-w${wi}.webp?v=${wordObj.img}`;
+  return `${base}/media/cards/c${ci}-w${wi}.webp?v=${wordObj.img}`;
 }
 
 function preloadImage(url) {
   if (!url) return;
   const img = new Image();
+  img.referrerPolicy = 'no-referrer';
   img.src = url;
 }
 
@@ -386,7 +389,7 @@ function renderStudyView() {
         <article class="vocab-card" id="vocabCard">
           ${(!ui.flipped && showArtOnFront) || (ui.flipped && imgUrl) ? `
             <div class="card-art-wrap" id="artWrap">
-              <img class="card-art-img" id="artImg" src="${esc(imgUrl)}" alt="${esc(w.w)}" />
+              <img class="card-art-img" id="artImg" referrerpolicy="no-referrer" decoding="async" src="${esc(imgUrl)}" alt="${esc(w.w)}" />
               <span class="card-art-caption">${esc(ch.name)}</span>
               ${isMastered ? '<span class="card-status-dot mastered">已掌握</span>' : isReview ? '<span class="card-status-dot review">待复习</span>' : ''}
             </div>
@@ -497,15 +500,30 @@ function renderStudyView() {
     </div>
   `;
 
-  // Wire image load state
+  // Wire image load state with automatic fallback CDN & timeout guard
   const artImg = document.getElementById('artImg');
   const artWrap = document.getElementById('artWrap');
   if (artImg && artWrap) {
+    let triedFallback = false;
+    const markLoaded = () => artWrap.classList.add('loaded');
+    const tryFallback = () => {
+      if (!triedFallback) {
+        triedFallback = true;
+        artImg.src = cardImageUrl(ci, wi, w, MEDIA_FALLBACK);
+      } else {
+        artWrap.style.display = 'none';
+      }
+    };
     if (artImg.complete && artImg.naturalWidth > 0) {
-      artWrap.classList.add('loaded');
+      markLoaded();
     } else {
-      artImg.onload = () => artWrap.classList.add('loaded');
-      artImg.onerror = () => artWrap.style.display = 'none';
+      artImg.onload = markLoaded;
+      artImg.onerror = tryFallback;
+      setTimeout(() => {
+        if (!artWrap.classList.contains('loaded') && !triedFallback) {
+          tryFallback();
+        }
+      }, 4500);
     }
   }
 
