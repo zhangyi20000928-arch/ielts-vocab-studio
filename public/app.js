@@ -61,11 +61,9 @@ function cardKey(ci, wi) {
   return `${ci}-${wi}`;
 }
 
-const MEDIA_FALLBACK = 'https://cym6j9zevy2j.meoo.fun';
-
-function cardImageUrl(ci, wi, wordObj, base = MEDIA_BASE) {
+function cardImageUrl(ci, wi, wordObj) {
   if (!wordObj || !wordObj.img) return '';
-  return `${base}/media/cards/c${ci}-w${wi}.webp?v=${wordObj.img}`;
+  return `./media/cards/c${ci}-w${wi}.webp?v=${wordObj.img}`;
 }
 
 function preloadImage(url) {
@@ -500,30 +498,16 @@ function renderStudyView() {
     </div>
   `;
 
-  // Wire image load state with automatic fallback CDN & timeout guard
+  // Wire image load state (self-hosted local media/cards)
   const artImg = document.getElementById('artImg');
   const artWrap = document.getElementById('artWrap');
   if (artImg && artWrap) {
-    let triedFallback = false;
     const markLoaded = () => artWrap.classList.add('loaded');
-    const tryFallback = () => {
-      if (!triedFallback) {
-        triedFallback = true;
-        artImg.src = cardImageUrl(ci, wi, w, MEDIA_FALLBACK);
-      } else {
-        artWrap.style.display = 'none';
-      }
-    };
     if (artImg.complete && artImg.naturalWidth > 0) {
       markLoaded();
     } else {
       artImg.onload = markLoaded;
-      artImg.onerror = tryFallback;
-      setTimeout(() => {
-        if (!artWrap.classList.contains('loaded') && !triedFallback) {
-          tryFallback();
-        }
-      }, 4500);
+      artImg.onerror = () => { artWrap.style.display = 'none'; };
     }
   }
 

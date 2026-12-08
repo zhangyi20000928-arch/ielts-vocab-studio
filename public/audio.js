@@ -5,7 +5,7 @@
  * Tier 3: Web Speech API fallback (with voice-load guard)
  */
 
-export const MEDIA_BASE = 'https://vlu082ox3t4g.meoo.fun';
+export const MEDIA_BASE = '.';
 
 class AudioEngine {
   constructor() {
@@ -149,26 +149,16 @@ class AudioEngine {
     this._notify('playing', id);
 
     const candidates = [];
-    // Tier 1: Studio UK MP3 (use when accent is UK or for full example sentences)
-    if (studioPath && (this.accent === 'UK' || text.includes(' '))) {
-      const fullUrl = studioPath.startsWith('http')
-        ? studioPath
-        : `${MEDIA_BASE}/${studioPath.replace(/^\.?\//, '')}`;
-      candidates.push(fullUrl);
-    }
-
-    // Tier 2: Youdao Dictionary Audio (very reliable in China across Windows/Mac/iOS/WeChat)
+    // Tier 1: Youdao Dictionary Audio (fast in China, zero third-party platform dependency, UK/US supported)
     if (text) {
       const type = this.accent === 'US' ? 2 : 1;
       candidates.push(`https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(text)}&type=${type}`);
     }
 
-    // If US accent was selected for word, still keep studio UK as fallback before TTS
-    if (studioPath && this.accent === 'US' && !text.includes(' ')) {
-      const fullUrl = studioPath.startsWith('http')
-        ? studioPath
-        : `${MEDIA_BASE}/${studioPath.replace(/^\.?\//, '')}`;
-      candidates.push(fullUrl);
+    // Tier 2: Secondary accent fallback via Youdao
+    if (text) {
+      const altType = this.accent === 'US' ? 1 : 2;
+      candidates.push(`https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(text)}&type=${altType}`);
     }
 
     for (const url of candidates) {
