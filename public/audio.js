@@ -56,7 +56,7 @@ class AudioEngine {
     }
   }
 
-  _playUrl(url, timeoutMs = 4000) {
+  _playUrl(url, timeoutMs = 5500) {
     return new Promise((resolve, reject) => {
       const audio = new Audio();
       audio.preload = 'auto';
@@ -149,16 +149,26 @@ class AudioEngine {
     this._notify('playing', id);
 
     const candidates = [];
-    // Tier 1: Youdao Dictionary Audio (fast in China, zero third-party platform dependency, UK/US supported)
+    // Tier 1: Self-hosted Oxford Learner's Dictionary UK human MP3 (crisp studio voice, desktop & mobile)
+    if (studioPath && this.accent === 'UK' && !text.includes(' ')) {
+      const fullUrl = studioPath.startsWith('http')
+        ? studioPath
+        : `${MEDIA_BASE}/${studioPath.replace(/^\.?\//, '')}`;
+      candidates.push(fullUrl);
+    }
+
+    // Tier 2: Youdao Dictionary Audio (for example sentences, US accent, or ~87 words without Oxford MP3)
     if (text) {
       const type = this.accent === 'US' ? 2 : 1;
       candidates.push(`https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(text)}&type=${type}`);
     }
 
-    // Tier 2: Secondary accent fallback via Youdao
-    if (text) {
-      const altType = this.accent === 'US' ? 1 : 2;
-      candidates.push(`https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(text)}&type=${altType}`);
+    // Tier 3: Oxford UK fallback even if US accent was chosen and Youdao failed
+    if (studioPath && this.accent === 'US' && !text.includes(' ')) {
+      const fullUrl = studioPath.startsWith('http')
+        ? studioPath
+        : `${MEDIA_BASE}/${studioPath.replace(/^\.?\//, '')}`;
+      candidates.push(fullUrl);
     }
 
     for (const url of candidates) {

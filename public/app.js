@@ -187,7 +187,7 @@ function maybeAutoPlayCurrent() {
   if (!item) return;
   const w = CHAPTERS[item.ci].words[item.wi];
   setTimeout(() => {
-    audioEngine.play({ id: 'word', text: w.w, studioPath: w.wa });
+    audioEngine.play({ id: 'word', text: w.w, studioPath: w.ox });
   }, 160);
 }
 
@@ -350,21 +350,29 @@ function renderStudyView() {
   }
 
   const showArtOnFront = !blind && Boolean(imgUrl);
+  const chStats = getChapterStats(ci);
+  const chPct = chStats.total ? Math.round((chStats.mastered / chStats.total) * 100) : 0;
+  const dailyPct = Math.min(100, Math.round((state.daily.count / Math.max(1, state.daily.goal)) * 100));
 
   appMain.innerHTML = `
     <div class="study-shell">
       <div class="study-header">
         <button class="icon-btn" id="studyBackBtn" aria-label="返回首页">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+          <span class="desktop-only" style="font-size:13px;">返回</span>
         </button>
 
         <button class="study-title-btn" id="openWordListBtn" title="查看本章词表">
           <span class="study-ch-name">${ui.studyMode === 'review' ? '待复习队列' : `Ch${pad2(ch.chapter)} · ${esc(ch.name)}`}</span>
-          <span class="study-ch-count">${ui.studyIdx + 1} / ${ui.studyList.length}</span>
+          <span class="study-ch-count">${ui.studyIdx + 1}/${ui.studyList.length}${ui.studyMode === 'chapter' ? ` · 已掌握 ${chStats.mastered}` : ''}</span>
         </button>
 
         <div class="study-tools">
-          <button class="icon-btn ${blind ? 'active' : ''}" id="toggleBlindBtn" title="盲测模式：正面隐藏插画">
+          <button class="icon-btn desktop-only" id="studySearchBtn" title="查词">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <span>查词</span>
+          </button>
+          <button class="icon-btn mobile-only ${blind ? 'active' : ''}" id="toggleBlindBtn" title="盲测模式：正面隐藏插画">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${blind
               ? '<path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/>'
               : '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>'
@@ -375,6 +383,7 @@ function renderStudyView() {
           </button>
           <button class="icon-btn" id="openWordListBtn2" title="本章词表">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" x2="21" y1="6" y2="6"/><line x1="8" x2="21" y1="12" y2="12"/><line x1="8" x2="21" y1="18" y2="18"/><line x1="3" x2="3.01" y1="6" y2="6"/><line x1="3" x2="3.01" y1="12" y2="12"/><line x1="3" x2="3.01" y1="18" y2="18"/></svg>
+            <span class="desktop-only" style="font-size:13px;">本章词表</span>
           </button>
         </div>
       </div>
@@ -383,10 +392,37 @@ function renderStudyView() {
         <div class="study-progress-line-fill" style="width:${progressPct}%"></div>
       </div>
 
+      <div class="desktop-dual-progress">
+        <div class="dual-prog-row">
+          <span class="dual-prog-label">章节</span>
+          <div class="dual-prog-track"><div class="dual-prog-fill ch" style="width:${Math.max(1, chPct)}%"></div></div>
+          <span class="dual-prog-num">${ui.studyIdx + 1}/${ui.studyList.length}</span>
+        </div>
+        <div class="dual-prog-row">
+          <span class="dual-prog-label">今日掌握</span>
+          <div class="dual-prog-track"><div class="dual-prog-fill today" style="width:${Math.max(1, dailyPct)}%"></div></div>
+          <span class="dual-prog-num">${state.daily.count}/${state.daily.goal}</span>
+        </div>
+      </div>
+
+      ${ui.studyMode === 'chapter' ? `
+        <div class="desktop-ch-strip" id="desktopChStrip">
+          ${CHAPTERS.map(c => `
+            <button class="ch-strip-pill ${c.id === ci ? 'active' : ''}" data-switch-ch="${c.id}">
+              ${pad2(c.chapter)} ${esc(c.name)}
+            </button>
+          `).join('')}
+        </div>
+      ` : ''}
+
       <div class="card-stage">
+        <button class="desktop-side-arrow left" id="desktopPrevBtn" ${ui.studyIdx === 0 ? 'disabled' : ''} aria-label="上一词">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+
         <article class="vocab-card" id="vocabCard">
-          ${(!ui.flipped && showArtOnFront) || (ui.flipped && imgUrl) ? `
-            <div class="card-art-wrap" id="artWrap">
+          ${(!ui.flipped && showArtOnFront) ? `
+            <div class="card-art-wrap front-art" id="artWrap">
               <img class="card-art-img" id="artImg" referrerpolicy="no-referrer" decoding="async" src="${esc(imgUrl)}" alt="${esc(w.w)}" />
               <span class="card-art-caption">${esc(ch.name)}</span>
               ${isMastered ? '<span class="card-status-dot mastered">已掌握</span>' : isReview ? '<span class="card-status-dot review">待复习</span>' : ''}
@@ -395,25 +431,31 @@ function renderStudyView() {
 
           ${!ui.flipped ? `
             <div class="card-front-body ${blind ? 'blind-mode' : ''}" id="flipTrigger">
+              <div class="desktop-ch-eyebrow desktop-only" style="justify-content:center;">${esc(ch.name)}</div>
               <h1 class="word-head">${esc(w.w)}</h1>
               <div class="word-phonetic-row">
+                <span style="font-size:12.5px;color:var(--ink-muted);">${state.settings.accent === 'US' ? '美音' : '英音'} ·</span>
                 ${w.p ? `<span class="pos-tag">${esc(w.p)}</span>` : ''}
                 ${w.ipa ? `<span class="ipa-text">/${esc(w.ipa.replace(/^\/|\/$/g, ''))}/</span>` : ''}
               </div>
               <div>
                 <button class="audio-pill ${ui.playingAudioId === 'word' ? 'playing' : ''}" id="playWordBtn" data-audio-id="word">
                   <span class="wave-bars"><span></span><span></span><span></span></span>
-                  <span>${state.settings.accent === 'US' ? '美音' : '英音'}朗读</span>
+                  <span>朗读单词</span>
                 </button>
               </div>
-              <div class="tap-hint">轻触卡片查看释义与例句</div>
+              <div class="desktop-in-card-actions">
+                <button class="judge-btn forget" id="desktopForgetBtn">✗ 不认识</button>
+                <button class="judge-btn know" id="desktopKnowBtn">✓ 认识</button>
+              </div>
+              <div class="tap-hint">点击卡片翻面查看释义</div>
             </div>
           ` : `
             <div class="card-back-body">
               <div class="back-top-row">
                 <div>
                   <h2 class="back-word">${esc(w.w)}</h2>
-                  <div class="word-phonetic-row" style="margin:0;justify-content:flex-start;">
+                  <div class="word-phonetic-row" style="margin:0;justify-content:flex-start;background:none;padding:0;">
                     ${w.p ? `<span class="pos-tag">${esc(w.p)}</span>` : ''}
                     ${w.ipa ? `<span class="ipa-text">/${esc(w.ipa.replace(/^\/|\/$/g, ''))}/</span>` : ''}
                   </div>
@@ -433,6 +475,12 @@ function renderStudyView() {
                 <div class="root-box">
                   <div class="block-label">词根 · 联想</div>
                   <p class="root-text">${esc(w.r)}</p>
+                </div>
+              ` : ''}
+
+              ${imgUrl ? `
+                <div class="card-art-wrap back-art" id="artWrap">
+                  <img class="card-art-img" id="artImg" referrerpolicy="no-referrer" decoding="async" src="${esc(imgUrl)}" alt="${esc(w.w)}" />
                 </div>
               ` : ''}
 
@@ -457,6 +505,11 @@ function renderStudyView() {
                   }).join('')}
                 </div>
               ` : ''}
+
+              <div class="desktop-in-card-actions" style="margin-top:20px;">
+                <button class="judge-btn forget" id="desktopForgetBtn">✗ 不认识</button>
+                <button class="judge-btn know" id="desktopKnowBtn">✓ 认识</button>
+              </div>
             </div>
           `}
 
@@ -475,6 +528,10 @@ function renderStudyView() {
             </div>
           ` : ''}
         </article>
+
+        <button class="desktop-side-arrow right" id="desktopNextBtn" ${ui.studyIdx >= ui.studyList.length - 1 ? 'disabled' : ''} aria-label="下一词">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
       </div>
 
       <div class="study-dock">
@@ -534,7 +591,7 @@ function renderStudyView() {
   if (playWordBtn) {
     playWordBtn.onclick = (e) => {
       e.stopPropagation();
-      audioEngine.play({ id: 'word', text: w.w, studioPath: w.wa });
+      audioEngine.play({ id: 'word', text: w.w, studioPath: w.ox });
     };
   }
 
@@ -579,7 +636,7 @@ function renderStudyView() {
     const checkSpell = () => {
       const ok = ui.spellInput.trim().toLowerCase() === w.w.trim().toLowerCase();
       ui.spellStatus = ok ? 'correct' : 'wrong';
-      if (ok) audioEngine.play({ id: 'word', text: w.w, studioPath: w.wa });
+      if (ok) audioEngine.play({ id: 'word', text: w.w, studioPath: w.ox });
       renderStudyView();
     };
     spellInput.onkeydown = (e) => {
@@ -594,11 +651,32 @@ function renderStudyView() {
     };
   }
 
-  // Judge & Navigation
+  // Judge & Navigation (mobile dock + desktop in-card & side arrows)
   document.getElementById('prevCardBtn').onclick = () => stepCard(-1);
   document.getElementById('nextCardBtn').onclick = () => stepCard(1);
   document.getElementById('forgetBtn').onclick = () => handleJudge('review');
   document.getElementById('knowBtn').onclick = () => handleJudge('mastered');
+
+  const dPrev = document.getElementById('desktopPrevBtn');
+  const dNext = document.getElementById('desktopNextBtn');
+  const dForget = document.getElementById('desktopForgetBtn');
+  const dKnow = document.getElementById('desktopKnowBtn');
+  const sSearch = document.getElementById('studySearchBtn');
+  if (dPrev) dPrev.onclick = () => stepCard(-1);
+  if (dNext) dNext.onclick = () => stepCard(1);
+  if (dForget) dForget.onclick = (e) => { e.stopPropagation(); handleJudge('review'); };
+  if (dKnow) dKnow.onclick = (e) => { e.stopPropagation(); handleJudge('mastered'); };
+  if (sSearch) sSearch.onclick = openSearchModal;
+
+  appMain.querySelectorAll('[data-switch-ch]').forEach(btn => {
+    btn.onclick = () => {
+      const targetCi = Number(btn.dataset.switchCh);
+      const words = CHAPTERS[targetCi].words;
+      let startWi = words.findIndex((_, idx) => !state.mastered[cardKey(targetCi, idx)]);
+      if (startWi < 0) startWi = 0;
+      openChapterStudy(targetCi, startWi);
+    };
+  });
 
   // Touch swipe on card
   const cardEl = document.getElementById('vocabCard');
@@ -1321,7 +1399,7 @@ window.addEventListener('keydown', (e) => {
     const item = ui.studyList[ui.studyIdx];
     if (item) {
       const w = CHAPTERS[item.ci].words[item.wi];
-      audioEngine.play({ id: 'word', text: w.w, studioPath: w.wa });
+      audioEngine.play({ id: 'word', text: w.w, studioPath: w.ox });
     }
   }
 });
